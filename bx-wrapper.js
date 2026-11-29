@@ -1,6 +1,30 @@
 /* Better xCloud 6.7.12 (redphx, MIT) - wrapper para TizenBrew: espera o <html> existir e evita carga dupla */
 (function () {
   if (!/(^|\.)xbox\.com$/.test(location.hostname)) return;
+  // Site novo do xCloud (play.xbox.com, nov/2026): o Better xCloud 6.7.x não funciona nele e, sem o
+  // Better xCloud, o site recusa a TV ("Não há suporte para streaming neste dispositivo").
+  // O /migration/clear do próprio site apaga o cookie migrationuserstate=completed (que prende no site
+  // novo) e volta para www.xbox.com; lá a Akamai sorteia, a cada carregamento, site antigo ou novo.
+  // Repete até cair no antigo; desiste após 15 tentativas em 2 min (se a Microsoft desligar o antigo).
+  if (location.hostname === 'play.xbox.com' && location.pathname.indexOf('/migration/') !== 0) {
+    var bk = 'bxBackToOldSite', now = Date.now(), st = null;
+    try { st = JSON.parse(sessionStorage.getItem(bk) || 'null'); } catch (e) {}
+    if (!st || now - st.t > 120000) st = { t: now, n: 0 };
+    if (st.n < 15) {
+      st.n++;
+      try { sessionStorage.setItem(bk, JSON.stringify(st)); } catch (e) {}
+      location.replace('https://play.xbox.com/migration/clear?returnUrl=' + encodeURIComponent('https://www.xbox.com/pt-BR/play'));
+      return;
+    }
+    var warn = function () {
+      var d = document.createElement('div');
+      d.textContent = 'Better xCloud: o site antigo do xCloud não abriu após 15 tentativas. O Better xCloud ainda não funciona no play.xbox.com.';
+      d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;padding:14px;background:#a80000;color:#fff;font:20px sans-serif;text-align:center';
+      document.documentElement.appendChild(d);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', warn); else warn();
+    return;
+  }
   if (window.__bxLoaded) return;
   window.__bxLoaded = true;
   // cedo = o carregador de scripts do Xbox ainda não rodou (os patches do Better xCloud vão pegar)
@@ -345,7 +369,7 @@ main();
 /* Botão "Co-op local" no xCloud: lista os jogos da lista de co-op do Better xCloud que estão no catálogo
    de nuvem do Game Pass (mercado BR) e abre a página do jogo. Navegável por controle e controle remoto. */
 (function () {
-  if (!/(^|\.)xbox\.com$/.test(location.hostname)) return;
+  if (!/(^|\.)xbox\.com$/.test(location.hostname) || location.hostname === 'play.xbox.com') return;
   if (window.__bxCoopMenu) return;
   window.__bxCoopMenu = true;
   var CLOUD_SIGL = 'https://catalog.gamepass.com/sigls/v2?id=29a81209-df6f-41fd-a528-2ae6b91f719c&language=pt-BR&market=BR';

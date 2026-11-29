@@ -24,6 +24,16 @@ co-op do Better xCloud que estão no catálogo de nuvem do Game Pass (mercado BR
 funcionando, e abre a página do jogo. Navega por controle (direcional, A abre, B fecha) e pelo controle remoto da TV.
 Código legível em `coop-menu.js`.
 
+## Site novo (play.xbox.com)
+
+Desde nov/2026 a Microsoft manda parte dos acessos de `www.xbox.com/play` para o site novo `play.xbox.com`,
+onde o Better xCloud 6.7.x não funciona (e onde a TV recebe "Não há suporte para streaming neste dispositivo").
+O redirecionamento é sorteado pela Akamai a cada carregamento, e o cookie `migrationuserstate=completed` o torna
+permanente. Quando a página cai no `play.xbox.com`, o `bx-wrapper.js` passa pelo `/migration/clear` do próprio site
+(que apaga esse cookie e volta para `www.xbox.com/pt-BR/play`) e repete até abrir o site antigo. Desiste após
+15 tentativas em 2 minutos e mostra um aviso, para o caso de a Microsoft desligar o site antigo; aí só uma versão
+do Better xCloud portada para o site novo resolve.
+
 Motivo: no TizenBrew 2.0.5, `evaluateScriptOnDocumentStart` não abre o site, e a injeção normal
 chega tarde quando os scripts do Xbox já estão em cache.
 
